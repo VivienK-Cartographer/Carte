@@ -39,9 +39,12 @@ et les tables de résultats.
    exprimées en pourcentage d'écart relatif, `(ratio − 1) × 100`. Sur cette échelle,
    ×2 (+100 %) et ÷2 (−50 %) sont bien à égale distance de l'anneau nul. Position valide
    si au moins 100 habitants estimés de chaque côté.
-6. **Points non affichés** : les points des carreaux et les tirages bootstrap ne sont
-   **pas représentés** ; le graphique ne montre que la courbe ajustée, les anneaux de
-   graduation et l'anneau nul.
+6. **Nuage de carreaux observés** : un point par carreau de 200 m réellement observé
+   (Filosofi), **semi-transparent**, de **surface proportionnelle à la population du
+   carreau** et de **couleur = département du carreau**, positionné à la projection
+   perpendiculaire de son centre sur l'axe. Les **tirages bootstrap ne sont pas
+   affichés**. La plage radiale est resserrée au ratio 0,5–2 ; les carreaux au-delà ne
+   sont pas représentés (86 % et 84 % des carreaux sont visibles).
 7. **Courbe, anneau et graduations** : régression locale linéaire pondérée par la
    population totale de la fenêtre (noyau gaussien, **bande passante 600 m**), calculée
    sur le log-ratio. Segments colorés selon le département extra-muros majoritaire de la
@@ -70,8 +73,9 @@ et les tables de résultats.
 ## Fichiers
 
 - `images/ecart_pauvrete_polaire_600m.png`, `images/ecart_pauvrete_polaire_1800m.png` :
-  graphiques polaires déformés en log-ratio : courbe ajustée colorée par département,
-  anneau nul continu au second plan, neuf graduations de −50 % à +100 %.
+  graphiques polaires déformés en log-ratio : points des carreaux observés et courbe
+  ajustée colorée par département, anneau nul continu au second plan, neuf graduations
+  de −50 % à +100 %.
 - `images/carte_bati_pauvrete_600m.png`, `images/carte_bati_pauvrete_1800m.png` :
   cartes 3D du bâti de la bande analysée, avec Seine et bois au sol.
 - `resultats/resultats_bande_600m.csv`, `resultats/resultats_bande_1800m.csv` :
@@ -106,4 +110,4 @@ lorsque le script est relancé. Les compositions sont contrôlées par la foncti
   des bois) sont laissées sans écart ; la courbe y est interrompue plutôt qu'extrapolée.
 - Les hauteurs × 4 et la vue à 50° produisent des faces latérales marquées dans les
   secteurs denses ; la couleur de densité se lit surtout sur les toits.
-- Les points des carreaux et les cônes de bootstrap sont calculés mais non représentés.
+- Les cônes de bootstrap sont calculés mais non représentés ; les carreaux aux ratios extrêmes (au-delà de 2 ou 0,5) ne sont pas dessinés (14 % en bande de 600 m, 16 % en bande de 1 800 m).
