@@ -13,14 +13,15 @@ et les tables de résultats.
 - **IGN, BD TOPO** via le WFS de la Géoplateforme (`data.geopf.fr`, couche `BDTOPO_V3`) :
   - `batiment` : emprises, `usage_1`, `nombre_d_etages`, `hauteur` ;
   - `route_numerotee_ou_nommee` : chaussées « Boulevard Périphérique Intérieur/Extérieur » ;
-  - `departement` : limites départementales.
+  - `departement` : limites départementales et communales ;
+  - `surface_hydrographique` : emprises d'eau (Seine).
 
 ## Méthode
 
 1. **Axe du périphérique** : moyenne des deux chaussées (34 984 m et 35 105 m), lissage
    par spline périodique, échantillon tous les 5 m. km 0 = point le plus au nord,
    sens horaire, 350 positions espacées d'environ 100 m (anneau de 34 980 m).
-   L'anneau enumé à 85 km² : les bois de Boulogne et de Vincennes, bien que parisiens
+   L'anneau enumé 85 km² : les bois de Boulogne et de Vincennes, bien que parisiens
    administratifs, sont hors de l'anneau et comptent donc extra-muros.
 2. **Bâti** : 345 683 bâtiments uniques du corridor de 2 200 m autour de l'axe
    (téléchargement WFS paginé par tuiles de 2 km). Bâti résidentiel = `usage_1` =
@@ -30,36 +31,47 @@ et les tables de résultats.
 4. **Désagrégation** : chaque bâtiment résidentiel reçoit la part de chaque variable de
    son carreau Filosofi proportionnelle à sa surface de plancher dans le total des
    surfaces de plancher résidentielles du carreau. Le corridor de 2 200 m couvre
-   intégralement tous les carreaux intersectant les bandes de 600 m et de 1 800 m,
-   la répartition est donc exhaustive sur le périmètre d'analyse.
-5. **Indicateurs** : à chaque position, fenêtre de 600 m le long de l'axe et bande de
-   `L` m de chaque côté. Taux de pauvreté = moyenne des taux de pauvreté des ménages
+   intégralement tous les carreaux intersectant les bandes de 600 m et de 1 800 m.
+5. **Indicateurs relatif** : à chaque position, fenêtre de 600 m le long de l'axe et bande
+   de `L` m de chaque côté. Taux de pauvreté = moyenne des taux de pauvreté des ménages
    des carreaux (men_pauv / men), pondérée par la population allouée aux bâtiments.
-   Écart = extra-muros − intra-muros, en points. Position valide si au moins 100
-   habitants estimés de chaque côté.
-6. **Nuage de points** : un point par bâtiment résidentiel de la bande ; abscisse angulaire
-   = position projetée sur l'axe ; rayon = écart du taux de pauvreté du bâtiment à la
-   référence (population-pondérée) de l'autre rive à sa position ; surface ∝ population
-   estimée ; couleur = département. Points au-delà de ±35 points non représentés.
+   L'indicateur affiché est le **logarithme du ratio extra/intra** ; les graduations sont
+   exprimées en pourcentage d'écart relatif, `(ratio − 1) × 100`. Sur cette échelle,
+   ×2 (+100 %) et ÷2 (−50 %) sont bien à égale distance de l'anneau nul. Position valide
+   si au moins 100 habitants estimés de chaque côté.
+6. **Nuage de points** : **un point par carreau de 200 m** (et non par bâtiment), positionné
+   à la projection perpendiculaire du centre du carreau sur l'axe ; chaque carreau
+   n'apparaît qu'une fois. Rayon = log du ratio entre le taux de pauvreté du carreau et la
+   référence (population-pondérée) de l'autre rive à cette position ; surface ∝ population
+   du carreau ; bulles transparentes ; couleur = département. Ratios au-delà de 5 ou 0,2
+   non représentés.
 7. **Courbe** : régression locale linéaire pondérée par la population totale de la
-   fenêtre (noyau gaussien, bande passante 1 500 m). Segments colorés selon le
-   département extra-muros majoritaire de la position (92, 93, 94, ou 75 hors anneau).
+   fenêtre (noyau gaussien, bande passante 1 500 m), calculée sur le log-ratio. Segments
+   colorés selon le département extra-muros majoritaire de la position (92, 93, 94, ou 75
+   hors anneau). L'**anneau noir d'écart nul est au premier plan** et épouse le tracé du
+   périphérique. L'intérieur du graphique ne contient que la mention « Paris » ; les
+   graduations kilométriques sont placées à l'extérieur de l'anneau.
 8. **Bootstrap** : 500 tirages poisson sur les bâtiments ; cônes de sensibilité
-   ponctuels à 50 % et 90 % autour de la courbe.
-9. **Cartes** : densité de pauvreté = ménages pauvres alloués au bâtiment / surface de
-   plancher résidentielle, exprimée en ménages pauvres pour 1 000 m² ; échelle bi-couleur
-   gris pâle → rouge vif, saturée à 5. Bâti non résidentiel ou sans donnée en
-   blanc-cassé ; emprise routière en sombre.
+   ponctuels à 50 % et 90 % autour de la courbe, en log-ratio.
+9. **Cartes 3D** : projection orthographique oblique, **ligne de vue à 50° au-dessus de
+   l'horizon**, bâtiments **extrudés à leur hauteur réelle × 4** (attribut `hauteur` BD
+   TOPO, approximation par les étages sinon), faces latérales ombrées et tri « peintre »
+   de loin en proche. La **Seine** (surfaces hydrographiques BD TOPO le long d'un tracé
+   calibré sur des points géodésiques), les **bois de Boulogne et de Vincennes** et
+   l'**emprise routière** sont représentés au sol. L'intérieur de Paris hors champ
+   d'analyse reste **non colorisé** (fond crème), hors Seine, bois et emprise.
+   Couleur du bâti résidentiel : densité de pauvreté = ménages pauvres alloués / surface
+   de plancher, en ménages pauvres pour 1 000 m², échelle gris pâle → rouge vif saturée à 5.
 
 ## Fichiers
 
 - `images/ecart_pauvrete_polaire_600m.png`, `images/ecart_pauvrete_polaire_1800m.png` :
-  graphiques polaires déformés (l'axe horizontal épouse le tracé du périphérique).
+  graphiques polaires déformés en log-ratio, un point transparent par carreau.
 - `images/carte_bati_pauvrete_600m.png`, `images/carte_bati_pauvrete_1800m.png` :
-  cartes du bâti de la bande analysée.
+  cartes 3D du bâti de la bande analysée, avec Seine et bois au sol.
 - `resultats/resultats_bande_600m.csv`, `resultats/resultats_bande_1800m.csv` :
-  pour chaque position (km) : écart, taux extra/intra, populations, département
-  extra-muros, courbe ajustée et bornes de bootstrap.
+  pour chaque position (km) : log-ratio, ratio extra/intra, écart relatif en %, taux
+  extra/intra, populations, département extra-muros, courbe ajustée et bornes de bootstrap.
 - `scripts/` : chaîne de production `01` → `07`.
 
 ## Reproductibilité
@@ -68,7 +80,9 @@ Les scripts ont été exécutés avec les données en `/workspace/data` et les i
 `/workspace/output`. Adapter ces chemins si nécessaire. Ordre :
 `01_filosofi.py` → `02_telechargement_batiments.py` → `03_axe.py` →
 `04_preparation.py` → `05_calcul.py` → `06_figures_polaires.py` → `07_cartes.py`.
-Les compositions sont contrôlées par la fonction `verifier_textes` (charte Emploi du temps).
+Le rendu 3D des cartes est mis en cache dans `/workspace/data/carte3d_<L>m.png` et réutilisé
+lorsque le script est relancé. Les compositions sont contrôlées par la fonction
+`verifier_textes` (charte Emploi du temps).
 
 ## Limites et choix
 
@@ -76,7 +90,13 @@ Les compositions sont contrôlées par la fonction `verifier_textes` (charte Emp
   (Filosofi carroyé ne fournit pas le nombre d'individus pauvres) ; les agrégats sont
   pondérés par la population.
 - L'emprise routière est approximée par un buffer de 18 m autour de l'axe moyen des
-  deux chaussées (les emprises surfaciques détaillées ne sont pas dans la couche WFS
-  utilisée).
+  deux chaussées.
+- Les **emprises des bois** sont déduites de la limite administrative de Paris hors
+  anneau du périphérique, filtrée par ouverture morphologique (40 m) et conservation des
+  polygones de plus de 2 km² ; il s'agit d'une approximation des limites réelles des bois.
+- La Seine est reconstituée à partir des surfaces hydrographiques BD TOPO retenues le long
+  d'un axe calibré (Saint-Cloud, île de la Cité, Joinville) et rognée à la zone d'étude.
 - Les positions sans au moins 100 habitants estimés d'un côté (principalement le long
   des bois) sont laissées sans écart ; la courbe y est interrompue plutôt qu'extrapolée.
+- Les hauteurs × 4 et la vue à 50° produisent des faces latérales marquées dans les
+  secteurs denses ; la couleur de densité se lit surtout sur les toits.

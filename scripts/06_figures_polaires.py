@@ -14,7 +14,9 @@ from itertools import combinations
 FOND, TEXTE, SECONDAIRE, ACCENT, FILET = '#FBF7ED', '#1C302B', '#356B61', '#AD4328', '#C2C9BB'
 DEPT_COULEURS = {'92': '#356B61', '93': '#7A5C88', '94': '#AD4328', '75': '#8C918A'}
 DEPT_NOMS = {'92': 'Hauts-de-Seine', '93': 'Seine-Saint-Denis', '94': 'Val-de-Marne', '75': 'Paris, au-delà de l’axe'}
-R_MAX, SCALE = 35.0, 35.0
+R_LOG = np.log(5.0)
+SCALE = 850.0
+TICKS = [(0.25, '−75 %'), (0.5, '−50 %'), (1.0, '0 %'), (2.0, '+100 %'), (4.0, '+300 %')]
 
 rc = {
     'font.family': 'DejaVu Sans', 'text.color': TEXTE, 'axes.labelcolor': TEXTE,
@@ -110,7 +112,7 @@ def fill_nan(y, reference):
     return y
 
 
-results = np.load('/workspace/data/resultats.npy', allow_pickle=True).item()
+results = np.load('/workspace/data/resultats_rel.npy', allow_pickle=True).item()
 cible = np.array([np.cos(np.deg2rad(100)), np.sin(np.deg2rad(100))])
 i_tick = int(np.argmax(U @ cible))
 
@@ -130,12 +132,14 @@ for L in (600, 1800):
 
     with rc_context(rc):
         fig = plt.figure(figsize=(10, 13.5))
-        ax = fig.add_axes([0.055, 0.145, 0.89, 0.585])
+        ax = fig.add_axes([0.055, 0.145, 0.89, 0.565])
         ax.set_aspect('equal')
         ax.axis('off')
 
-        for v in (-10, 10, 20, 30):
-            xy = ring_xy(v)
+        for ratio, _ in TICKS:
+            if ratio == 1.0:
+                continue
+            xy = ring_xy(np.log(ratio))
             ax.plot(np.r_[xy[:, 0], xy[0, 0]], np.r_[xy[:, 1], xy[0, 1]],
                     ls=(0, (2, 3)), lw=0.8, color=FILET, zorder=1)
 
@@ -154,8 +158,12 @@ for L in (600, 1800):
                                                 edgecolor='none', alpha=alpha, zorder=2))
                     debut = None
 
-        pts_zero = np.vstack([P, P[:1]])
-        ax.plot(pts_zero[:, 0], pts_zero[:, 1], color='#111111', lw=1.5, zorder=4)
+        car_s, car_v, car_pop, car_dept = r['car_s'], r['car_v'], r['car_pop'], r['car_dept']
+        keep = np.abs(car_v) <= R_LOG
+        xy = map_xy(car_s[keep], car_v[keep])
+        ax.scatter(xy[:, 0], xy[:, 1], s=0.06 * car_pop[keep] + 1,
+                   c=[DEPT_COULEURS.get(d, FILET) for d in car_dept[keep]],
+                   alpha=0.25, linewidths=0, zorder=3)
 
         segments, colors = [], []
         for j in range(N_pos):
@@ -167,57 +175,48 @@ for L in (600, 1800):
             colors.append(DEPT_COULEURS.get(dept_pos[j], FILET))
         ax.add_collection(LineCollection(segments, colors=colors, linewidths=2.4, zorder=5))
 
-        sc_s, sc_r, sc_pop, sc_dept = r['scat_s'], r['scat_r'], r['scat_pop'], r['scat_dept']
-        keep = np.abs(sc_r) <= R_MAX
-        xy = map_xy(sc_s[keep], sc_r[keep])
-        ax.scatter(xy[:, 0], xy[:, 1], s=0.35 * sc_pop[keep] + 0.5,
-                   c=[DEPT_COULEURS.get(d, FILET) for d in sc_dept[keep]],
-                   alpha=0.45, linewidths=0, zorder=3)
+        pts_zero = np.vstack([P, P[:1]])
+        ax.plot(pts_zero[:, 0], pts_zero[:, 1], color='#111111', lw=1.8, zorder=10)
 
-        for v in (-10, 0, 10, 20, 30):
-            pos = ring_xy(v)[i_tick] + U[i_tick] * 120
-            ax.text(pos[0], pos[1], f'{v:+d}' if v else '0', fontsize=9,
-                    ha='center', va='center', color=TEXTE)
+        for ratio, label in TICKS:
+            pos = ring_xy(np.log(ratio))[i_tick] + U[i_tick] * 120
+            ax.text(pos[0], pos[1], label, fontsize=9, ha='center', va='center', color=TEXTE)
 
         for km in (0, 5, 10, 15, 20, 25, 30):
             u_k = interp2(U, np.array([km * 1000.0]))[0]
             u_k = u_k / np.linalg.norm(u_k)
-            pos = C + u_k * (interp1(rho, np.array([km * 1000.0]))[0] - 500)
+            pos = C + u_k * (interp1(rho, np.array([km * 1000.0]))[0] + 250)
             ax.text(pos[0], pos[1], f'km {km}', fontsize=9, ha='center', va='center', color=TEXTE)
 
-        ax.text(C[0], C[1] + 650, 'PARIS', fontsize=13, family='DejaVu Serif', ha='center')
-        ax.text(C[0], C[1] - 350, 'vers le centre :\nplus de pauvreté\nintra-muros',
-                fontsize=10, ha='center', va='center')
-        ax.text(C[0], C[1] - 1600, 'vers l’extérieur :\nplus de pauvreté\nextra-muros',
-                fontsize=10, ha='center', va='center')
+        ax.text(C[0], C[1], 'Paris', fontsize=13, family='DejaVu Serif', ha='center', va='center')
 
-        all_xy = np.vstack([P, ring_xy(R_MAX), ring_xy(-R_MAX)])
+        all_xy = np.vstack([P, ring_xy(R_LOG), ring_xy(-R_LOG)])
         ax.set_xlim(all_xy[:, 0].min() - 500, all_xy[:, 0].max() + 500)
         ax.set_ylim(all_xy[:, 1].min() - 500, all_xy[:, 1].max() + 500)
 
         fig.text(0.055, 0.972, 'Pauvreté : le Périphérique,\nfrontière inégale',
                  fontsize=30, family='DejaVu Serif', va='top')
         sous_titre = (
-            textwrap.fill(f'Écart de taux de pauvreté extra-muros − intra-muros, bande de {L} m de chaque côté', 95)
-            + '\n' + textwrap.fill('Graduations en points ; l’anneau noir (écart nul) épouse le tracé du périphérique. km 0 au nord, sens horaire.', 95)
-            + '\n' + textwrap.fill('Courbe : régression locale pondérée par la population (noyau gaussien, 1 500 m). Nuage : un point par bâtiment résidentiel, surface proportionnelle à la population estimée.', 95)
+            textwrap.fill(f'Écart relatif de taux de pauvreté extra-muros vs intra-muros, bande de {L} m de chaque côté', 95)
+            + '\n' + textwrap.fill('Échelle logarithmique du ratio extra/intra : ×2 (+100 %) et ÷2 (−50 %) à égale distance de l’anneau noir, qui épouse le tracé du périphérique. km 0 au nord, sens horaire.', 95)
+            + '\n' + textwrap.fill('Courbe : régression locale pondérée par la population (noyau gaussien, 1 500 m). Nuage : un point par carreau, projeté de son centre sur l’axe, surface ∝ population.', 95)
         )
         fig.text(0.055, 0.878, sous_titre, fontsize=12, va='top', linespacing=1.35)
 
         handles = [Line2D([0], [0], color=DEPT_COULEURS[d], lw=2.4, label=DEPT_NOMS[d]) for d in ('92', '93', '94', '75')]
         handles += [Patch(facecolor=SECONDAIRE, alpha=0.13, label='Bootstrap 90 %'),
                     Patch(facecolor=SECONDAIRE, alpha=0.25, label='Bootstrap 50 %')]
-        fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.800),
+        fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.785),
                    ncol=3, fontsize=10, handlelength=2.2, columnspacing=1.6)
-        taille_handles = [plt.scatter([], [], s=0.35 * n + 0.5, c='#8C918A', alpha=0.45,
-                                      label=f'{n:,} habitants'.replace(',', ' ')) for n in (100, 1000)]
-        fig.legend(handles=taille_handles, loc='upper left', bbox_to_anchor=(0.055, 0.752),
+        taille_handles = [plt.scatter([], [], s=0.06 * n + 1, c='#8C918A', alpha=0.25,
+                                      label=f'{n:,} habitants'.replace(',', ' ')) for n in (1000, 3000)]
+        fig.legend(handles=taille_handles, loc='upper left', bbox_to_anchor=(0.055, 0.742),
                    ncol=2, fontsize=10, scatterpoints=1, handletextpad=0.4)
 
         source = (
-            textwrap.fill('Source : Insee, Filosofi 2021, carreaux de 200 m ; IGN, BD TOPO (bâtiments et routes). Calculs par désagrégation sur le bâti résidentiel.', 120)
+            textwrap.fill('Source : Insee, Filosofi 2021, carreaux de 200 m ; IGN, BD TOPO. Calculs par désagrégation sur le bâti résidentiel.', 120)
             + '\n' + textwrap.fill('Champ : positions tous les 100 m, fenêtres de 600 m le long de l’axe, au moins 100 habitants estimés de chaque côté. Bootstrap : 500 tirages (poisson).', 120)
-            + '\n' + textwrap.fill(f'Nuage : rayon = écart du taux de pauvreté du bâtiment à la référence de l’autre rive à sa position ; points au-delà de ±{R_MAX:.0f} points non représentés.', 120)
+            + '\n' + textwrap.fill('Graduations en pourcentage d’écart relatif ; le rayon d’un carreau est le log du ratio de son taux de pauvreté à la référence de l’autre rive. Bulles transparentes ; ratios au-delà de 5 ou 0,2 non représentés.', 120)
         )
         fig.text(0.055, 0.120, source, fontsize=9, va='top', linespacing=1.4)
 
