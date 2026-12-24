@@ -14,11 +14,10 @@ from itertools import combinations
 FOND, TEXTE, SECONDAIRE, ACCENT, FILET = '#FBF7ED', '#1C302B', '#356B61', '#AD4328', '#C2C9BB'
 DEPT_COULEURS = {'92': '#356B61', '93': '#7A5C88', '94': '#AD4328', '75': '#8C918A'}
 DEPT_NOMS = {'92': 'Hauts-de-Seine', '93': 'Seine-Saint-Denis', '94': 'Val-de-Marne', '75': 'Paris, au-delà de l’axe'}
-R_LOG = np.log(2.0)
-SCALE = 3000.0
-TICKS = [(0.5, '+100 %'), (2 / 3, '+50 %'), (0.8, '+25 %'), (1 / 1.2, '+20 %'), (1 / 1.1, '+10 %'),
-         (1.0, '0 %'), (1.1, '+10 %'), (1.25, '+25 %'), (1.5, '+50 %'), (2.0, '+100 %')]
-ANGLES = [-80, -44, -8, 28, 64, 100, 136, 172, 208, 244]
+SCALE = 3200.0
+ALPHA_CARREAU = 0.125
+TICKS = [(-1.0, '+100 %'), (-0.5, '+50 %'), (-0.3, '+30 %'), (-0.2, '+20 %'), (-0.1, '+10 %'),
+         (0.0, '0 %'), (0.1, '+10 %'), (0.25, '+25 %'), (0.5, '+50 %'), (1.0, '+100 %')]
 
 rc = {
     'font.family': 'DejaVu Sans', 'text.color': TEXTE, 'axes.labelcolor': TEXTE,
@@ -71,6 +70,11 @@ def verifier_textes(fig, marge_pt=1):
         fig.set_canvas(canevas_initial)
 
 
+def to_linear(x):
+    x = np.asarray(x, dtype=float)
+    return np.sign(x) * (np.exp(np.abs(x)) - 1)
+
+
 ax_g = gpd.read_parquet('/workspace/data/axe_echantillons.parquet')
 P = ax_g[['x', 'y']].values
 L_axis = len(ax_g) * 5.0
@@ -115,6 +119,8 @@ def fill_nan(y, reference):
 
 
 results = np.load('/workspace/data/resultats_rel.npy', allow_pickle=True).item()
+cible = np.array([np.cos(np.deg2rad(100)), np.sin(np.deg2rad(100))])
+i_tick = int(np.argmax(U @ cible))
 
 for L in (600, 1800):
     r = results[L]
@@ -125,9 +131,9 @@ for L in (600, 1800):
     ecart = np.abs(np.arange(N_pos)[:, None] - idx_ok[None, :])
     dist_ok = np.minimum(ecart, N_pos - ecart).min(axis=1)
     trace_ok = dist_ok * (L_axis / N_pos) <= 750
-    fit = fill_nan(r['fit'], r['fit'])
-    lo90 = fill_nan(r['lo90'], fit); hi90 = fill_nan(r['hi90'], fit)
-    lo50 = fill_nan(r['lo50'], fit); hi50 = fill_nan(r['hi50'], fit)
+    fit = to_linear(fill_nan(r['fit'], r['fit']))
+    lo90 = to_linear(fill_nan(r['lo90'], r['fit'])); hi90 = to_linear(fill_nan(r['hi90'], r['fit']))
+    lo50 = to_linear(fill_nan(r['lo50'], r['fit'])); hi50 = to_linear(fill_nan(r['hi50'], r['fit']))
     dept_pos = r['dept_pos']
 
     with rc_context(rc):
@@ -136,10 +142,10 @@ for L in (600, 1800):
         ax.set_aspect('equal')
         ax.axis('off')
 
-        for ratio, _ in TICKS:
-            if ratio == 1.0:
+        for v, _ in TICKS:
+            if v == 0.0:
                 continue
-            xy = ring_xy(np.log(ratio))
+            xy = ring_xy(v)
             ax.plot(np.r_[xy[:, 0], xy[0, 0]], np.r_[xy[:, 1], xy[0, 1]],
                     ls=(0, (2, 3)), lw=0.8, color=FILET, zorder=1)
 
@@ -162,11 +168,11 @@ for L in (600, 1800):
         ax.plot(pts_zero[:, 0], pts_zero[:, 1], color='#111111', lw=1.2, ls='-', zorder=3)
 
         car_s, car_v, car_pop, car_dept = r['car_s'], r['car_v'], r['car_pop'], r['car_dept']
-        keep = np.abs(car_v) <= R_LOG
-        xy = map_xy(car_s[keep], car_v[keep])
+        keep = np.abs(car_v) <= np.log(2.0)
+        xy = map_xy(car_s[keep], to_linear(car_v[keep]))
         ax.scatter(xy[:, 0], xy[:, 1], s=0.06 * car_pop[keep] + 1,
                    c=[DEPT_COULEURS.get(d, FILET) for d in car_dept[keep]],
-                   alpha=0.25, linewidths=0, zorder=4)
+                   alpha=ALPHA_CARREAU, linewidths=0, zorder=4)
         print(f'bande {L} m : {keep.sum()}/{len(keep)} carreaux observes representes', flush=True)
 
         segments, colors = [], []
@@ -179,10 +185,8 @@ for L in (600, 1800):
             colors.append(DEPT_COULEURS.get(dept_pos[j], FILET))
         ax.add_collection(LineCollection(segments, colors=colors, linewidths=2.4, zorder=5))
 
-        for (ratio, label), angle in zip(TICKS, ANGLES):
-            u = np.array([np.cos(np.deg2rad(angle)), np.sin(np.deg2rad(angle))])
-            i_label = int(np.argmax(U @ u))
-            pos = ring_xy(np.log(ratio))[i_label] + U[i_label] * 120
+        for v, label in TICKS:
+            pos = ring_xy(v)[i_tick] + U[i_tick] * 120
             ax.text(pos[0], pos[1], label, fontsize=9, ha='center', va='center', color=TEXTE)
 
         ax.text(C[0], C[1] + 600, 'Vers le centre :\nplus de pauvreté\nintra-muros.',
@@ -190,13 +194,13 @@ for L in (600, 1800):
         ax.text(C[0], C[1] - 600, 'Vers l’extérieur :\nplus de pauvreté\nextra-muros.',
                 fontsize=10, ha='center', va='center')
 
-        all_xy = np.vstack([P, ring_xy(R_LOG), ring_xy(-R_LOG)])
+        all_xy = np.vstack([P, ring_xy(1.0), ring_xy(-1.0)])
         ax.set_xlim(all_xy[:, 0].min() - 300, all_xy[:, 0].max() + 300)
         ax.set_ylim(all_xy[:, 1].min() - 300, all_xy[:, 1].max() + 300)
 
         fig.text(0.055, 0.975, 'Pauvreté extra-muros versus intra-muros :\n'
                  'écart relatif le long du Périphérique parisien\n'
-                 f'(bande de {L} m de chaque côté, échelle log)',
+                 f'(bande de {L} m de chaque côté, échelle linéaire %)',
                  fontsize=24, family='DejaVu Serif', va='top', linespacing=1.25)
         fig.text(0.055, 0.872, textwrap.fill(
             f'Bande de {L} m de chaque côté ; anneau noir = écart nul, il épouse le tracé du périphérique.', 95),
@@ -207,15 +211,15 @@ for L in (600, 1800):
                     Patch(facecolor=SECONDAIRE, alpha=0.25, label='Bootstrap 50 %')]
         fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.825),
                    ncol=2, fontsize=10, handlelength=2.2, columnspacing=1.6)
-        taille_handles = [plt.scatter([], [], s=0.06 * n + 1, c='#8C918A', alpha=0.25,
+        taille_handles = [plt.scatter([], [], s=0.06 * n + 1, c='#8C918A', alpha=ALPHA_CARREAU,
                                       label=f'{n:,} habitants'.replace(',', ' ')) for n in (1000, 3000)]
         fig.legend(handles=taille_handles, loc='upper left', bbox_to_anchor=(0.055, 0.768),
                    ncol=2, fontsize=10, scatterpoints=1, handletextpad=0.4)
 
         source = (
             textwrap.fill('Source : Insee, Filosofi 2021, carreaux de 200 m ; IGN, BD TOPO. Calculs par désagrégation sur le bâti résidentiel.', 120)
-            + '\n' + textwrap.fill('Courbe : régression locale pondérée (noyau gaussien, 600 m), colorée par département extra-muros. Points : un par carreau observé, projeté de son centre sur l’axe, surface ∝ population, semi-transparents, couleur = département.', 120)
-            + '\n' + textwrap.fill('Champ : positions tous les 100 m, fenêtres de 600 m, au moins 100 habitants estimés de chaque côté. Cônes : bootstrap 50 % et 90 % (500 tirages). Graduations : écart de pauvreté de chaque rive par rapport à l’autre (intérieur : intra/extra ; extérieur : extra/intra), de +10 % à +100 % ; ratios au-delà de 2 ou 0,5 non représentés.', 120)
+            + '\n' + textwrap.fill('Courbe : régression locale pondérée (noyau gaussien, 600 m), colorée par département extra-muros. Points : un par carreau observé, projeté de son centre sur l’axe, surface ∝ population, très semi-transparents, couleur = département.', 120)
+            + '\n' + textwrap.fill('Champ : positions tous les 100 m, fenêtres de 600 m, au moins 100 habitants estimés de chaque côté. Cônes : bootstrap 50 % et 90 %. Échelle linéaire en % d’écart de chaque rive par rapport à l’autre (intérieur : intra/extra ; extérieur : extra/intra) ; ratios au-delà de 2 ou 0,5 non représentés.', 120)
         )
         fig.text(0.055, 0.120, source, fontsize=9, va='top', linespacing=1.4)
 

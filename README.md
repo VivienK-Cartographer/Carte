@@ -35,14 +35,14 @@ et les tables de résultats.
 5. **Indicateur relatif** : à chaque position, fenêtre de 600 m le long de l'axe et bande
    de `L` m de chaque côté. Taux de pauvreté = moyenne des taux de pauvreté des ménages
    des carreaux (men_pauv / men), pondérée par la population allouée aux bâtiments.
-   L'indicateur affiché est le **logarithme du ratio extra/intra** ; les graduations sont
+   Les calculs sont menés sur le **logarithme du ratio extra/intra**, puis restitution sur une **échelle linéaire en pourcentage d'écart** ; les graduations sont
    exprimées en pourcentage d'écart de pauvreté de chaque rive par rapport à l'autre :
    à l'**extérieur** de l'anneau, extra/intra ; à l'**intérieur**, la référence est
    inversée (intra/extra), d'où des pourcentages **positifs** des deux côtés
-   (+10 %, +20 %, +25 %, +50 %, +100 %). Position valide si au moins 100 habitants
+   (+10 %, +20 %, +30 %, +50 %, +100 %). Position valide si au moins 100 habitants
    estimés de chaque côté.
 6. **Nuage de carreaux observés** : un point par carreau de 200 m réellement observé
-   (Filosofi), **semi-transparent**, de **surface proportionnelle à la population du
+   (Filosofi), **très semi-transparent (alpha 0,125, deux fois plus transparent que la version précédente)**, de **surface proportionnelle à la population du
    carreau** et de **couleur = département du carreau**, positionné à la projection
    perpendiculaire de son centre sur l'axe. Les **tirages bootstrap ne sont pas
    affichés**. La plage radiale est resserrée au ratio 0,5–2 ; les carreaux au-delà ne
@@ -52,10 +52,11 @@ et les tables de résultats.
    sur le log-ratio. Segments colorés selon le département extra-muros majoritaire de la
    position (92, 93, 94, ou 75 hors anneau). L'**anneau noir d'écart nul est en trait
    continu, plus fin que la courbe de régression (1,2 pt contre 2,4 pt), au second
-   plan**, et épouse le tracé du périphérique. Les **dix graduations** vont de +10 % à
-   +100 % de part et d'autre de l'anneau nul (ratios 0,5 ; 2/3 ; 0,8 ; 1/1,2 ; 1/1,1 ;
-   1 ; 1,1 ; 1,25 ; 1,5 ; 2), avec les libellés répartis autour de l'anneau pour éviter
-   tout chevauchement. Les **mentions kilométriques sont supprimées** du graphique ;
+   plan**, et épouse le tracé du périphérique. Les **dix graduations**, **alignées sur un
+   même rayon** pour la lisibilité de l'échelle linéaire, sont : à l'**intérieur** +10 %,
+   +20 %, +30 %, +50 %, +100 % (intra/extra) ; à l'**extérieur** +10 %, +25 %, +50 %,
+   +100 % (extra/intra) ; 0 % à l'anneau nul. La gradation intérieure +25 % a été
+   remplacée par +30 % pour éviter tout chevauchement des libellés alignés. Les **mentions kilométriques sont supprimées** du graphique ;
    l'intérieur de l'anneau contient « Vers le centre : plus de pauvreté intra-muros.
    Vers l'extérieur : plus de pauvreté extra-muros. » Le titre est descriptif de
    l'indicateur, de la zone et de la bande analysée.
@@ -77,9 +78,9 @@ et les tables de résultats.
 ## Fichiers
 
 - `images/ecart_pauvrete_polaire_600m.png`, `images/ecart_pauvrete_polaire_1800m.png` :
-  graphiques polaires déformés en log-ratio : points des carreaux observés, courbe
-  ajustée colorée par département, cônes de bootstrap 50 %/90 %, anneau nul continu au
-  second plan, graduations positives de +10 % à +100 % des deux côtés.
+  graphiques polaires déformés : points des carreaux observés (très semi-transparents),
+  courbe ajustée colorée par département, cônes de bootstrap 50 %/90 %, anneau nul
+  continu au second plan, graduations positives alignées sur une échelle linéaire en %.
 - `images/carte_bati_pauvrete_600m.png`, `images/carte_bati_pauvrete_1800m.png` :
   cartes 3D du bâti de la bande analysée, avec Seine et bois au sol.
 - `resultats/resultats_bande_600m.csv`, `resultats/resultats_bande_1800m.csv` :
