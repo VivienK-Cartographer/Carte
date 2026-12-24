@@ -32,45 +32,54 @@ et les tables de résultats.
    son carreau Filosofi proportionnelle à sa surface de plancher dans le total des
    surfaces de plancher résidentielles du carreau. Le corridor de 2 200 m couvre
    intégralement tous les carreaux intersectant les bandes de 600 m et de 1 800 m.
-5. **Indicateurs relatif** : à chaque position, fenêtre de 600 m le long de l'axe et bande
+5. **Indicateur relatif** : à chaque position, fenêtre de 600 m le long de l'axe et bande
    de `L` m de chaque côté. Taux de pauvreté = moyenne des taux de pauvreté des ménages
    des carreaux (men_pauv / men), pondérée par la population allouée aux bâtiments.
    L'indicateur affiché est le **logarithme du ratio extra/intra** ; les graduations sont
    exprimées en pourcentage d'écart relatif, `(ratio − 1) × 100`. Sur cette échelle,
    ×2 (+100 %) et ÷2 (−50 %) sont bien à égale distance de l'anneau nul. Position valide
    si au moins 100 habitants estimés de chaque côté.
-6. **Points simulés non affichés** : les graphiques polaires ne représentent **ni les
-   carreaux ni les tirages bootstrap** ; seuls la courbe ajustée et les cônes de
-   sensibilité (50 % et 90 %) sont dessinés. La mention « Vers le centre = plus de
-   pauvreté intra-muros ; vers l'extérieur = plus de pauvreté extra-muros » figure dans
-   le sous-titre.
-7. **Courbe** : régression locale linéaire pondérée par la population totale de la
-   fenêtre (noyau gaussien, bande passante 600 m), calculée sur le log-ratio. Segments
-   colorés selon le département extra-muros majoritaire de la position (92, 93, 94, ou 75
-   hors anneau). L'**anneau noir d'écart nul est au premier plan** et épouse le tracé du
-   périphérique. L'intérieur du graphique ne contient que la mention « Paris » ; les
-   graduations kilométriques sont placées à l'extérieur de l'anneau.
-8. **Bootstrap** : 500 tirages poisson sur les bâtiments ; cônes de sensibilité
-   ponctuels à 50 % et 90 % autour de la courbe, en log-ratio.
+6. **Nuage de points** : **un point par carreau de 200 m**, positionné à la projection
+   perpendiculaire du centre du carreau sur l'axe ; chaque carreau n'apparaît qu'une
+   fois. Rayon = log du ratio entre le taux de pauvreté du carreau et la référence
+   (population-pondérée) de l'autre rive à cette position ; surface ∝ population du
+   carreau ; bulles transparentes ; couleur = département. La plage radiale affichée est
+   resserrée au **ratio entre 0,5 et 2** afin que les écarts occupent davantage le
+   graphique ; les carreaux au-delà ne sont pas représentés (86 % et 84 % des carreaux
+   sont visibles pour les bandes de 600 m et 1 800 m).
+7. **Courbe et anneau** : régression locale linéaire pondérée par la population totale
+   de la fenêtre (noyau gaussien, **bande passante 600 m**), calculée sur le log-ratio.
+   Segments colorés selon le département extra-muros majoritaire de la position (92, 93,
+   94, ou 75 hors anneau). L'**anneau noir d'écart nul est en pointillés et au second
+   plan**, il épouse le tracé du périphérique. L'intérieur du graphique ne contient que
+   la mention « Paris » ; les graduations kilométriques sont à l'extérieur de l'anneau ;
+   la mention « Vers le centre = plus de pauvreté intra-muros ; vers l'extérieur = plus
+   de pauvreté extra-muros » figure dans le sous-titre. Le titre est descriptif de
+   l'indicateur, de la zone et de la bande analysée.
+8. **Bootstrap** : les cônes d'incertitude ne sont **plus représentés**.
 9. **Cartes 3D** : projection orthographique oblique, **ligne de vue à 50° au-dessus de
    l'horizon**, bâtiments **extrudés à leur hauteur réelle × 4** (attribut `hauteur` BD
    TOPO, approximation par les étages sinon), faces latérales ombrées et tri « peintre »
    de loin en proche. La **Seine** (surfaces hydrographiques BD TOPO le long d'un tracé
    calibré sur des points géodésiques), les **bois de Boulogne et de Vincennes** et
-   l'**emprise routière** sont représentés au sol. L'intérieur de Paris hors champ
-   d'analyse reste **non colorisé** (fond crème), hors Seine, bois et emprise.
-   Couleur du bâti résidentiel : densité de pauvreté = ménages pauvres alloués / surface
-   de plancher, en ménages pauvres pour 1 000 m², échelle gris pâle → rouge vif saturée à 5.
+   l'**emprise routière** sont représentés au sol, **polygones avec leurs trous
+   respectés** (l'emprise est un anneau, elle ne remplit pas l'intérieur de Paris).
+   L'intérieur de Paris hors champ d'analyse reste **non colorisé** (fond crème), hors
+   Seine, bois et emprise. Couleur du bâti résidentiel : densité de pauvreté = ménages
+   pauvres alloués / surface de plancher, en ménages pauvres pour 1 000 m², échelle gris
+   pâle → rouge vif saturée à 5.
 
 ## Fichiers
 
 - `images/ecart_pauvrete_polaire_600m.png`, `images/ecart_pauvrete_polaire_1800m.png` :
-  graphiques polaires déformés en log-ratio : courbe ajustée et cônes de bootstrap uniquement.
+  graphiques polaires déformés en log-ratio (ratio affiché entre 0,5 et 2) : points des
+  carreaux et courbe ajustée, anneau nul en pointillés au second plan.
 - `images/carte_bati_pauvrete_600m.png`, `images/carte_bati_pauvrete_1800m.png` :
   cartes 3D du bâti de la bande analysée, avec Seine et bois au sol.
 - `resultats/resultats_bande_600m.csv`, `resultats/resultats_bande_1800m.csv` :
   pour chaque position (km) : log-ratio, ratio extra/intra, écart relatif en %, taux
-  extra/intra, populations, département extra-muros, courbe ajustée et bornes de bootstrap.
+  extra/intra, populations, département extra-muros, courbe ajustée (les colonnes de
+  bootstrap sont conservées à titre indicatif mais ne sont plus représentées).
 - `scripts/` : chaîne de production `01` → `07`.
 
 ## Reproductibilité
@@ -99,3 +108,5 @@ lorsque le script est relancé. Les compositions sont contrôlées par la foncti
   des bois) sont laissées sans écart ; la courbe y est interrompue plutôt qu'extrapolée.
 - Les hauteurs × 4 et la vue à 50° produisent des faces latérales marquées dans les
   secteurs denses ; la couleur de densité se lit surtout sur les toits.
+- Le resserrement de la plage radiale (ratio 0,5–2) laisse de côté les carreaux les plus
+  extrêmes (14 % en bande de 600 m, 16 % en bande de 1 800 m).

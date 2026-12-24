@@ -7,16 +7,16 @@ import matplotlib.pyplot as plt
 from matplotlib import rc_context
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Polygon as MplPolygon
+from matplotlib.patches import Patch
 from cycler import cycler
 from itertools import combinations
 
 FOND, TEXTE, SECONDAIRE, ACCENT, FILET = '#FBF7ED', '#1C302B', '#356B61', '#AD4328', '#C2C9BB'
 DEPT_COULEURS = {'92': '#356B61', '93': '#7A5C88', '94': '#AD4328', '75': '#8C918A'}
 DEPT_NOMS = {'92': 'Hauts-de-Seine', '93': 'Seine-Saint-Denis', '94': 'Val-de-Marne', '75': 'Paris, au-delà de l’axe'}
-R_LOG = np.log(5.0)
-SCALE = 850.0
-TICKS = [(0.25, '−75 %'), (0.5, '−50 %'), (1.0, '0 %'), (2.0, '+100 %'), (4.0, '+300 %')]
+R_LOG = np.log(2.0)
+SCALE = 2100.0
+TICKS = [(0.5, '−50 %'), (1.0, '0 %'), (2.0, '+100 %')]
 
 rc = {
     'font.family': 'DejaVu Sans', 'text.color': TEXTE, 'axes.labelcolor': TEXTE,
@@ -126,13 +126,11 @@ for L in (600, 1800):
     dist_ok = np.minimum(ecart, N_pos - ecart).min(axis=1)
     trace_ok = dist_ok * (L_axis / N_pos) <= 750
     fit = fill_nan(r['fit'], r['fit'])
-    lo90 = fill_nan(r['lo90'], fit); hi90 = fill_nan(r['hi90'], fit)
-    lo50 = fill_nan(r['lo50'], fit); hi50 = fill_nan(r['hi50'], fit)
     dept_pos = r['dept_pos']
 
     with rc_context(rc):
         fig = plt.figure(figsize=(10, 13.5))
-        ax = fig.add_axes([0.055, 0.145, 0.89, 0.575])
+        ax = fig.add_axes([0.055, 0.145, 0.89, 0.580])
         ax.set_aspect('equal')
         ax.axis('off')
 
@@ -143,20 +141,16 @@ for L in (600, 1800):
             ax.plot(np.r_[xy[:, 0], xy[0, 0]], np.r_[xy[:, 1], xy[0, 1]],
                     ls=(0, (2, 3)), lw=0.8, color=FILET, zorder=1)
 
-        for (bas, haut, alpha) in ((lo90, hi90, 0.13), (lo50, hi50, 0.25)):
-            debut = None
-            for j in range(N_pos + 1):
-                ok = j < N_pos and trace_ok[j]
-                if ok and debut is None:
-                    debut = j
-                if (not ok) and debut is not None:
-                    seg = np.arange(debut, j)
-                    if len(seg) > 2:
-                        ss = np.r_[s_pos[seg], s_pos[seg][::-1]]
-                        vv = np.r_[haut[seg], bas[seg][::-1]]
-                        ax.add_patch(MplPolygon(map_xy(ss, vv), closed=True, facecolor=SECONDAIRE,
-                                                edgecolor='none', alpha=alpha, zorder=2))
-                    debut = None
+        pts_zero = np.vstack([P, P[:1]])
+        ax.plot(pts_zero[:, 0], pts_zero[:, 1], color='#111111', lw=1.6, ls=':', zorder=2)
+
+        car_s, car_v, car_pop, car_dept = r['car_s'], r['car_v'], r['car_pop'], r['car_dept']
+        keep = np.abs(car_v) <= R_LOG
+        xy = map_xy(car_s[keep], car_v[keep])
+        ax.scatter(xy[:, 0], xy[:, 1], s=0.06 * car_pop[keep] + 1,
+                   c=[DEPT_COULEURS.get(d, FILET) for d in car_dept[keep]],
+                   alpha=0.25, linewidths=0, zorder=3)
+        print(f'bande {L} m : {keep.sum()}/{len(keep)} carreaux representes', flush=True)
 
         segments, colors = [], []
         for j in range(N_pos):
@@ -167,9 +161,6 @@ for L in (600, 1800):
             segments.append(map_xy(ss, np.array([fit[j], fit[k]])))
             colors.append(DEPT_COULEURS.get(dept_pos[j], FILET))
         ax.add_collection(LineCollection(segments, colors=colors, linewidths=2.4, zorder=5))
-
-        pts_zero = np.vstack([P, P[:1]])
-        ax.plot(pts_zero[:, 0], pts_zero[:, 1], color='#111111', lw=1.8, zorder=10)
 
         for ratio, label in TICKS:
             pos = ring_xy(np.log(ratio))[i_tick] + U[i_tick] * 120
@@ -184,29 +175,31 @@ for L in (600, 1800):
         ax.text(C[0], C[1], 'Paris', fontsize=13, family='DejaVu Serif', ha='center', va='center')
 
         all_xy = np.vstack([P, ring_xy(R_LOG), ring_xy(-R_LOG)])
-        ax.set_xlim(all_xy[:, 0].min() - 500, all_xy[:, 0].max() + 500)
-        ax.set_ylim(all_xy[:, 1].min() - 500, all_xy[:, 1].max() + 500)
+        ax.set_xlim(all_xy[:, 0].min() - 300, all_xy[:, 0].max() + 300)
+        ax.set_ylim(all_xy[:, 1].min() - 300, all_xy[:, 1].max() + 300)
 
-        fig.text(0.055, 0.972, 'Pauvreté : le Périphérique,\nfrontière inégale',
-                 fontsize=30, family='DejaVu Serif', va='top')
+        fig.text(0.055, 0.975, 'Pauvreté extra-muros versus intra-muros :\n'
+                 'écart relatif le long du Périphérique parisien\n'
+                 f'(bande de {L} m de chaque côté, échelle log)',
+                 fontsize=24, family='DejaVu Serif', va='top', linespacing=1.25)
         sous_titre = (
-            textwrap.fill(f'Écart relatif de taux de pauvreté extra-muros vs intra-muros, bande de {L} m de chaque côté', 95)
-            + '\n' + textwrap.fill('Échelle logarithmique du ratio extra/intra : ×2 (+100 %) et ÷2 (−50 %) à égale distance de l’anneau noir, qui épouse le tracé du périphérique. km 0 au nord, sens horaire.', 95)
-            + '\n' + textwrap.fill('Courbe : régression locale pondérée par la population (noyau gaussien, 600 m). Les points simulés ne sont pas affichés : seuls la courbe et les cônes de bootstrap sont représentés.', 95)
+            textwrap.fill(f'Bande de {L} m de chaque côté ; anneau pointillé = écart nul, il épouse le tracé du périphérique. km 0 au nord, sens horaire.', 95)
             + '\n' + textwrap.fill('Vers le centre = plus de pauvreté intra-muros ; vers l’extérieur = plus de pauvreté extra-muros.', 95)
         )
-        fig.text(0.055, 0.878, sous_titre, fontsize=12, va='top', linespacing=1.35)
+        fig.text(0.055, 0.872, sous_titre, fontsize=12, va='top', linespacing=1.35)
 
         handles = [Line2D([0], [0], color=DEPT_COULEURS[d], lw=2.4, label=DEPT_NOMS[d]) for d in ('92', '93', '94', '75')]
-        handles += [Patch(facecolor=SECONDAIRE, alpha=0.13, label='Bootstrap 90 %'),
-                    Patch(facecolor=SECONDAIRE, alpha=0.25, label='Bootstrap 50 %')]
-        fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.768),
-                   ncol=3, fontsize=10, handlelength=2.2, columnspacing=1.6)
+        fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.795),
+                   ncol=2, fontsize=10, handlelength=2.2, columnspacing=1.6)
+        taille_handles = [plt.scatter([], [], s=0.06 * n + 1, c='#8C918A', alpha=0.25,
+                                      label=f'{n:,} habitants'.replace(',', ' ')) for n in (1000, 3000)]
+        fig.legend(handles=taille_handles, loc='upper left', bbox_to_anchor=(0.055, 0.755),
+                   ncol=2, fontsize=10, scatterpoints=1, handletextpad=0.4)
 
         source = (
             textwrap.fill('Source : Insee, Filosofi 2021, carreaux de 200 m ; IGN, BD TOPO. Calculs par désagrégation sur le bâti résidentiel.', 120)
-            + '\n' + textwrap.fill('Champ : positions tous les 100 m, fenêtres de 600 m le long de l’axe, au moins 100 habitants estimés de chaque côté. Bootstrap : 500 tirages (poisson).', 120)
-            + '\n' + textwrap.fill('Graduations en pourcentage d’écart relatif. Les points simulés (carreaux et tirages bootstrap) ne sont pas affichés : seuls la courbe ajustée et les cônes de sensibilité sont représentés.', 120)
+            + '\n' + textwrap.fill('Courbe : régression locale pondérée par la population (noyau gaussien, 600 m). Points : un par carreau de 200 m, à la projection perpendiculaire de son centre sur l’axe, surface ∝ population du carreau, bulles transparentes.', 120)
+            + '\n' + textwrap.fill('Champ : positions tous les 100 m, fenêtres de 600 m le long de l’axe, au moins 100 habitants estimés de chaque côté. Échelle logarithmique du ratio extra/intra ; ratios au-delà de 2 ou 0,5 non représentés.', 120)
         )
         fig.text(0.055, 0.120, source, fontsize=9, va='top', linespacing=1.4)
 
