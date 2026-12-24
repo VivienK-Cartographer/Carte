@@ -36,9 +36,11 @@ et les tables de résultats.
    de `L` m de chaque côté. Taux de pauvreté = moyenne des taux de pauvreté des ménages
    des carreaux (men_pauv / men), pondérée par la population allouée aux bâtiments.
    L'indicateur affiché est le **logarithme du ratio extra/intra** ; les graduations sont
-   exprimées en pourcentage d'écart relatif, `(ratio − 1) × 100`. Sur cette échelle,
-   ×2 (+100 %) et ÷2 (−50 %) sont bien à égale distance de l'anneau nul. Position valide
-   si au moins 100 habitants estimés de chaque côté.
+   exprimées en pourcentage d'écart de pauvreté de chaque rive par rapport à l'autre :
+   à l'**extérieur** de l'anneau, extra/intra ; à l'**intérieur**, la référence est
+   inversée (intra/extra), d'où des pourcentages **positifs** des deux côtés
+   (+10 %, +20 %, +25 %, +50 %, +100 %). Position valide si au moins 100 habitants
+   estimés de chaque côté.
 6. **Nuage de carreaux observés** : un point par carreau de 200 m réellement observé
    (Filosofi), **semi-transparent**, de **surface proportionnelle à la population du
    carreau** et de **couleur = département du carreau**, positionné à la projection
@@ -49,15 +51,17 @@ et les tables de résultats.
    population totale de la fenêtre (noyau gaussien, **bande passante 600 m**), calculée
    sur le log-ratio. Segments colorés selon le département extra-muros majoritaire de la
    position (92, 93, 94, ou 75 hors anneau). L'**anneau noir d'écart nul est en trait
-   continu, plus fin que la courbe de régression, au second plan**, et épouse le tracé du
-   périphérique. Les **neuf graduations** couvrant les reciprocal de part et d'autre de
-   l'anneau nul sont : −50 %, −33,3 %, −20 %, −9,1 %, 0 %, +10 %, +25 %, +50 %, +100 %
-   (ratios 0,5 ; 2/3 ; 0,8 ; 1/1,1 ; 1 ; 1,1 ; 1,25 ; 1,5 ; 2). L'intérieur du graphique
-   ne contient que la mention « Paris » ; les graduations kilométriques sont à
-   l'extérieur de l'anneau ; la mention « Vers le centre = plus de pauvreté intra-muros ;
-   vers l'extérieur = plus de pauvreté extra-muros » figure dans le sous-titre. Le titre
-   est descriptif de l'indicateur, de la zone et de la bande analysée.
-8. **Bootstrap** : les cônes d'incertitude ne sont **plus représentés**.
+   continu, plus fin que la courbe de régression (1,2 pt contre 2,4 pt), au second
+   plan**, et épouse le tracé du périphérique. Les **dix graduations** vont de +10 % à
+   +100 % de part et d'autre de l'anneau nul (ratios 0,5 ; 2/3 ; 0,8 ; 1/1,2 ; 1/1,1 ;
+   1 ; 1,1 ; 1,25 ; 1,5 ; 2), avec les libellés répartis autour de l'anneau pour éviter
+   tout chevauchement. Les **mentions kilométriques sont supprimées** du graphique ;
+   l'intérieur de l'anneau contient « Vers le centre : plus de pauvreté intra-muros.
+   Vers l'extérieur : plus de pauvreté extra-muros. » Le titre est descriptif de
+   l'indicateur, de la zone et de la bande analysée.
+8. **Bootstrap** : les **cônes de sensibilité 50 % et 90 % sont représentés** (500
+   tirages poisson sur les bâtiments, en log-ratio) ; les tirages eux-mêmes ne sont pas
+   affichés.
 9. **Cartes 3D** : projection orthographique oblique, **ligne de vue à 50° au-dessus de
    l'horizon**, bâtiments **extrudés à leur hauteur réelle × 4** (attribut `hauteur` BD
    TOPO, approximation par les étages sinon), faces latérales ombrées et tri « peintre »
@@ -73,15 +77,15 @@ et les tables de résultats.
 ## Fichiers
 
 - `images/ecart_pauvrete_polaire_600m.png`, `images/ecart_pauvrete_polaire_1800m.png` :
-  graphiques polaires déformés en log-ratio : points des carreaux observés et courbe
-  ajustée colorée par département, anneau nul continu au second plan, neuf graduations
-  de −50 % à +100 %.
+  graphiques polaires déformés en log-ratio : points des carreaux observés, courbe
+  ajustée colorée par département, cônes de bootstrap 50 %/90 %, anneau nul continu au
+  second plan, graduations positives de +10 % à +100 % des deux côtés.
 - `images/carte_bati_pauvrete_600m.png`, `images/carte_bati_pauvrete_1800m.png` :
   cartes 3D du bâti de la bande analysée, avec Seine et bois au sol.
 - `resultats/resultats_bande_600m.csv`, `resultats/resultats_bande_1800m.csv` :
   pour chaque position (km) : log-ratio, ratio extra/intra, écart relatif en %, taux
-  extra/intra, populations, département extra-muros, courbe ajustée (les colonnes de
-  bootstrap sont conservées à titre indicatif mais ne sont plus représentées).
+  extra/intra, populations, département extra-muros, courbe ajustée et bornes de
+  bootstrap 50 %/90 %.
 - `scripts/` : chaîne de production `01` → `07`.
 
 ## Reproductibilité
@@ -110,4 +114,6 @@ lorsque le script est relancé. Les compositions sont contrôlées par la foncti
   des bois) sont laissées sans écart ; la courbe y est interrompue plutôt qu'extrapolée.
 - Les hauteurs × 4 et la vue à 50° produisent des faces latérales marquées dans les
   secteurs denses ; la couleur de densité se lit surtout sur les toits.
-- Les cônes de bootstrap sont calculés mais non représentés ; les carreaux aux ratios extrêmes (au-delà de 2 ou 0,5) ne sont pas dessinés (14 % en bande de 600 m, 16 % en bande de 1 800 m).
+- Les tirages bootstrap ne sont pas affichés individuellement ; seuls les cônes 50 %/90 %
+  le sont. Les carreaux aux ratios extrêmes (au-delà de 2 ou 0,5) ne sont pas dessinés
+  (14 % en bande de 600 m, 16 % en bande de 1 800 m).
