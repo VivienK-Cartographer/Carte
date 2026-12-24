@@ -71,7 +71,7 @@ for L in (600, 1800):
         dists = np.minimum(np.abs(idx_ok - j), N_pos - np.abs(idx_ok - j))
         dept_pos[j] = dept_pos[idx_ok[np.argmin(dists)]]
 
-    h = 1500.0
+    h = 600.0
     D = s_pos[None, :] - s_pos[:, None]
     D = (D + L_axis / 2) % L_axis - L_axis / 2
     K = np.exp(-0.5 * (D / h) ** 2)

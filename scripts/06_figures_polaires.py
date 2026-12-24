@@ -132,7 +132,7 @@ for L in (600, 1800):
 
     with rc_context(rc):
         fig = plt.figure(figsize=(10, 13.5))
-        ax = fig.add_axes([0.055, 0.145, 0.89, 0.565])
+        ax = fig.add_axes([0.055, 0.145, 0.89, 0.575])
         ax.set_aspect('equal')
         ax.axis('off')
 
@@ -157,13 +157,6 @@ for L in (600, 1800):
                         ax.add_patch(MplPolygon(map_xy(ss, vv), closed=True, facecolor=SECONDAIRE,
                                                 edgecolor='none', alpha=alpha, zorder=2))
                     debut = None
-
-        car_s, car_v, car_pop, car_dept = r['car_s'], r['car_v'], r['car_pop'], r['car_dept']
-        keep = np.abs(car_v) <= R_LOG
-        xy = map_xy(car_s[keep], car_v[keep])
-        ax.scatter(xy[:, 0], xy[:, 1], s=0.06 * car_pop[keep] + 1,
-                   c=[DEPT_COULEURS.get(d, FILET) for d in car_dept[keep]],
-                   alpha=0.25, linewidths=0, zorder=3)
 
         segments, colors = [], []
         for j in range(N_pos):
@@ -199,24 +192,21 @@ for L in (600, 1800):
         sous_titre = (
             textwrap.fill(f'Écart relatif de taux de pauvreté extra-muros vs intra-muros, bande de {L} m de chaque côté', 95)
             + '\n' + textwrap.fill('Échelle logarithmique du ratio extra/intra : ×2 (+100 %) et ÷2 (−50 %) à égale distance de l’anneau noir, qui épouse le tracé du périphérique. km 0 au nord, sens horaire.', 95)
-            + '\n' + textwrap.fill('Courbe : régression locale pondérée par la population (noyau gaussien, 1 500 m). Nuage : un point par carreau, projeté de son centre sur l’axe, surface ∝ population.', 95)
+            + '\n' + textwrap.fill('Courbe : régression locale pondérée par la population (noyau gaussien, 600 m). Les points simulés ne sont pas affichés : seuls la courbe et les cônes de bootstrap sont représentés.', 95)
+            + '\n' + textwrap.fill('Vers le centre = plus de pauvreté intra-muros ; vers l’extérieur = plus de pauvreté extra-muros.', 95)
         )
         fig.text(0.055, 0.878, sous_titre, fontsize=12, va='top', linespacing=1.35)
 
         handles = [Line2D([0], [0], color=DEPT_COULEURS[d], lw=2.4, label=DEPT_NOMS[d]) for d in ('92', '93', '94', '75')]
         handles += [Patch(facecolor=SECONDAIRE, alpha=0.13, label='Bootstrap 90 %'),
                     Patch(facecolor=SECONDAIRE, alpha=0.25, label='Bootstrap 50 %')]
-        fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.785),
+        fig.legend(handles=handles, loc='upper left', bbox_to_anchor=(0.055, 0.768),
                    ncol=3, fontsize=10, handlelength=2.2, columnspacing=1.6)
-        taille_handles = [plt.scatter([], [], s=0.06 * n + 1, c='#8C918A', alpha=0.25,
-                                      label=f'{n:,} habitants'.replace(',', ' ')) for n in (1000, 3000)]
-        fig.legend(handles=taille_handles, loc='upper left', bbox_to_anchor=(0.055, 0.742),
-                   ncol=2, fontsize=10, scatterpoints=1, handletextpad=0.4)
 
         source = (
             textwrap.fill('Source : Insee, Filosofi 2021, carreaux de 200 m ; IGN, BD TOPO. Calculs par désagrégation sur le bâti résidentiel.', 120)
             + '\n' + textwrap.fill('Champ : positions tous les 100 m, fenêtres de 600 m le long de l’axe, au moins 100 habitants estimés de chaque côté. Bootstrap : 500 tirages (poisson).', 120)
-            + '\n' + textwrap.fill('Graduations en pourcentage d’écart relatif ; le rayon d’un carreau est le log du ratio de son taux de pauvreté à la référence de l’autre rive. Bulles transparentes ; ratios au-delà de 5 ou 0,2 non représentés.', 120)
+            + '\n' + textwrap.fill('Graduations en pourcentage d’écart relatif. Les points simulés (carreaux et tirages bootstrap) ne sont pas affichés : seuls la courbe ajustée et les cônes de sensibilité sont représentés.', 120)
         )
         fig.text(0.055, 0.120, source, fontsize=9, va='top', linespacing=1.4)
 

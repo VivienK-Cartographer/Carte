@@ -145,8 +145,14 @@ def rendre_3d(L, bande):
         for p in parties(geom):
             if p.is_empty:
                 continue
+            mask = Image.new('L', img.size, 0)
+            md = ImageDraw.Draw(mask)
             coords = np.array(p.exterior.coords)[:, :2]
-            draw.polygon(proj(coords, 0.0).flatten().tolist(), fill=color)
+            md.polygon(proj(coords, 0.0).flatten().tolist(), fill=255)
+            for ring in p.interiors:
+                hole = np.array(ring.coords)[:, :2]
+                md.polygon(proj(hole, 0.0).flatten().tolist(), fill=0)
+            img.paste(color, (0, 0), mask)
 
     draw_ground(seine, SEINE_RGB)
     for geom in bois.geometry:
