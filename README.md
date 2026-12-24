@@ -39,23 +39,21 @@ et les tables de résultats.
    exprimées en pourcentage d'écart relatif, `(ratio − 1) × 100`. Sur cette échelle,
    ×2 (+100 %) et ÷2 (−50 %) sont bien à égale distance de l'anneau nul. Position valide
    si au moins 100 habitants estimés de chaque côté.
-6. **Nuage de points** : **un point par carreau de 200 m**, positionné à la projection
-   perpendiculaire du centre du carreau sur l'axe ; chaque carreau n'apparaît qu'une
-   fois. Rayon = log du ratio entre le taux de pauvreté du carreau et la référence
-   (population-pondérée) de l'autre rive à cette position ; surface ∝ population du
-   carreau ; bulles transparentes ; couleur = département. La plage radiale affichée est
-   resserrée au **ratio entre 0,5 et 2** afin que les écarts occupent davantage le
-   graphique ; les carreaux au-delà ne sont pas représentés (86 % et 84 % des carreaux
-   sont visibles pour les bandes de 600 m et 1 800 m).
-7. **Courbe et anneau** : régression locale linéaire pondérée par la population totale
-   de la fenêtre (noyau gaussien, **bande passante 600 m**), calculée sur le log-ratio.
-   Segments colorés selon le département extra-muros majoritaire de la position (92, 93,
-   94, ou 75 hors anneau). L'**anneau noir d'écart nul est en pointillés et au second
-   plan**, il épouse le tracé du périphérique. L'intérieur du graphique ne contient que
-   la mention « Paris » ; les graduations kilométriques sont à l'extérieur de l'anneau ;
-   la mention « Vers le centre = plus de pauvreté intra-muros ; vers l'extérieur = plus
-   de pauvreté extra-muros » figure dans le sous-titre. Le titre est descriptif de
-   l'indicateur, de la zone et de la bande analysée.
+6. **Points non affichés** : les points des carreaux et les tirages bootstrap ne sont
+   **pas représentés** ; le graphique ne montre que la courbe ajustée, les anneaux de
+   graduation et l'anneau nul.
+7. **Courbe, anneau et graduations** : régression locale linéaire pondérée par la
+   population totale de la fenêtre (noyau gaussien, **bande passante 600 m**), calculée
+   sur le log-ratio. Segments colorés selon le département extra-muros majoritaire de la
+   position (92, 93, 94, ou 75 hors anneau). L'**anneau noir d'écart nul est en trait
+   continu, plus fin que la courbe de régression, au second plan**, et épouse le tracé du
+   périphérique. Les **neuf graduations** couvrant les reciprocal de part et d'autre de
+   l'anneau nul sont : −50 %, −33,3 %, −20 %, −9,1 %, 0 %, +10 %, +25 %, +50 %, +100 %
+   (ratios 0,5 ; 2/3 ; 0,8 ; 1/1,1 ; 1 ; 1,1 ; 1,25 ; 1,5 ; 2). L'intérieur du graphique
+   ne contient que la mention « Paris » ; les graduations kilométriques sont à
+   l'extérieur de l'anneau ; la mention « Vers le centre = plus de pauvreté intra-muros ;
+   vers l'extérieur = plus de pauvreté extra-muros » figure dans le sous-titre. Le titre
+   est descriptif de l'indicateur, de la zone et de la bande analysée.
 8. **Bootstrap** : les cônes d'incertitude ne sont **plus représentés**.
 9. **Cartes 3D** : projection orthographique oblique, **ligne de vue à 50° au-dessus de
    l'horizon**, bâtiments **extrudés à leur hauteur réelle × 4** (attribut `hauteur` BD
@@ -72,8 +70,8 @@ et les tables de résultats.
 ## Fichiers
 
 - `images/ecart_pauvrete_polaire_600m.png`, `images/ecart_pauvrete_polaire_1800m.png` :
-  graphiques polaires déformés en log-ratio (ratio affiché entre 0,5 et 2) : points des
-  carreaux et courbe ajustée, anneau nul en pointillés au second plan.
+  graphiques polaires déformés en log-ratio : courbe ajustée colorée par département,
+  anneau nul continu au second plan, neuf graduations de −50 % à +100 %.
 - `images/carte_bati_pauvrete_600m.png`, `images/carte_bati_pauvrete_1800m.png` :
   cartes 3D du bâti de la bande analysée, avec Seine et bois au sol.
 - `resultats/resultats_bande_600m.csv`, `resultats/resultats_bande_1800m.csv` :
@@ -108,5 +106,4 @@ lorsque le script est relancé. Les compositions sont contrôlées par la foncti
   des bois) sont laissées sans écart ; la courbe y est interrompue plutôt qu'extrapolée.
 - Les hauteurs × 4 et la vue à 50° produisent des faces latérales marquées dans les
   secteurs denses ; la couleur de densité se lit surtout sur les toits.
-- Le resserrement de la plage radiale (ratio 0,5–2) laisse de côté les carreaux les plus
-  extrêmes (14 % en bande de 600 m, 16 % en bande de 1 800 m).
+- Les points des carreaux et les cônes de bootstrap sont calculés mais non représentés.
